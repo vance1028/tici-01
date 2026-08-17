@@ -71,8 +71,10 @@ func Bands() []Band {
 //
 // A reading is clamped to [0, units.Scale] first: a pack that measures above its rated
 // capacity is graded as if it were at rated, and a negative reading is not a reading.
-// The band wanted is the one the reading falls inside, so the search asks each band
-// exactly that, and the top band catches anything the search runs off the end of.
+// The search then asks each band the only question a binary search may be asked - "is
+// your floor above this reading" - and takes the band before the first one that says
+// yes. Since the first band's floor is zero and the reading is not negative, that band
+// is never the first one.
 func Of(sohPer10k int64) Band {
 	if sohPer10k < 0 {
 		sohPer10k = 0
@@ -80,13 +82,8 @@ func Of(sohPer10k int64) Band {
 	if sohPer10k > units.Scale {
 		sohPer10k = units.Scale
 	}
-	at := sort.Search(len(bands), func(i int) bool {
-		return bands[i].Floor <= sohPer10k && sohPer10k < bands[i].Ceil
-	})
-	if at == len(bands) {
-		at = len(bands) - 1
-	}
-	return bands[at]
+	at := sort.Search(len(bands), func(i int) bool { return bands[i].Floor > sohPer10k })
+	return bands[at-1]
 }
 
 // Verdict is what a pack is judged to be, and why.
