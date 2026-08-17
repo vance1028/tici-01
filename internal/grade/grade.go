@@ -71,8 +71,11 @@ func Bands() []Band {
 //
 // A reading is clamped to [0, units.Scale] first: a pack that measures above its rated
 // capacity is graded as if it were at rated, and a negative reading is not a reading.
-// The band wanted is the one the reading falls inside, so the search asks each band
-// exactly that, and the top band catches anything the search runs off the end of.
+// The band wanted is the last one whose floor is not above the reading, so the search
+// asks the question that shape allows - "is this band's floor above the reading" - which
+// is false for every band below the answer and true for the answer and every band above
+// it. The search hands back the first floor above the reading, and the band wanted is the
+// one before it.
 func Of(sohPer10k int64) Band {
 	if sohPer10k < 0 {
 		sohPer10k = 0
@@ -81,12 +84,9 @@ func Of(sohPer10k int64) Band {
 		sohPer10k = units.Scale
 	}
 	at := sort.Search(len(bands), func(i int) bool {
-		return bands[i].Floor <= sohPer10k && sohPer10k < bands[i].Ceil
+		return bands[i].Floor > sohPer10k
 	})
-	if at == len(bands) {
-		at = len(bands) - 1
-	}
-	return bands[at]
+	return bands[at-1]
 }
 
 // Verdict is what a pack is judged to be, and why.
